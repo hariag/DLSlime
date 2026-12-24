@@ -1,5 +1,8 @@
 #include "rdma_channel.h"
 
+#include <cerrno>
+#include <system_error>
+
 #include "dlslime/csrc/observability/obs.h"
 #include "memory_pool.h"
 
@@ -50,9 +53,9 @@ int32_t RDMAChannel::init(std::shared_ptr<RDMAContext> ctx, size_t num_qp, int32
 
         qp_[qpi] = ibv_create_qp(local_pool_->pd_, &qp_init_attr);
         if (!qp_[qpi]) {
-            SLIME_LOG_ERROR(
-                "[" << ctx_->device_name_ << "] Failed to create QP " << qp_[qpi]->qp_num, ": ", strerror(errno));
-            return -1;
+            const int error = errno;
+            throw std::system_error(error, std::generic_category(),
+                                    "Failed to create RDMA queue pair on " + ctx_->device_name_);
         }
 
         /* Modify QP to INIT state */

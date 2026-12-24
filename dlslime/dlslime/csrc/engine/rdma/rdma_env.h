@@ -11,6 +11,8 @@ inline const std::vector<std::string> SLIME_VISIBLE_DEVICES =
     get_env<std::vector<std::string>>("SLIME_VISIBLE_DEVICES", {});
 inline const size_t SLIME_MAX_LENGTH_PER_ASSIGNMENT = get_env<size_t>("SLIME_MAX_LENGTH_PER_ASSIGNMENT", 1 << 30);
 
+inline const int SLIME_META_INLINE_BYTES = get_env<int>("SLIME_META_INLINE_BYTES", 256);
+
 inline const int SLIME_MAX_SEND_WR          = get_env<int>("SLIME_MAX_SEND_WR", 4096);
 inline const int SLIME_MAX_RECV_WR          = get_env<int>("SLIME_MAX_RECV_WR", 4096);
 inline const int SLIME_POLL_COUNT           = get_env<int>("SLIME_POLL_COUNT", 256);

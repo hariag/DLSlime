@@ -226,7 +226,9 @@ void RDMAEndpoint::init(std::shared_ptr<RDMAWorker> worker)
     msg_data_channel_ = std::make_unique<RDMAChannel>(local_pool_, remote_pool_);
 
     // Meta channel uses 1 QP (latency sensitive), Data channel uses num_qp_
-    meta_channel_->init(ctx_, 1, 256);
+    if (SLIME_META_INLINE_BYTES < 0 || SLIME_META_INLINE_BYTES > 256)
+        throw std::invalid_argument("SLIME_META_INLINE_BYTES must be in [0, 256]");
+    meta_channel_->init(ctx_, 1, SLIME_META_INLINE_BYTES);
     msg_data_channel_->init(ctx_, num_qp_, 0);
 
     // Initialize Rings. Size is double the depth to handle potential overflow gracefully.
@@ -1315,7 +1317,9 @@ int32_t RDMAEndpoint::recvProcess()
                     send_ctx_handle_, r_ctx->remote_meta_key_, remote_offset, local_offset, sizeof(meta_info_t));
                 AssignmentBatch assign_batch{assign};
 
-                r_ctx->meta_send_assign_.reset(OpCode::WRITE_WITH_IMM, 0, assign_batch, nullptr, true);
+                // The metadata already resides in the registered send context.
+                const bool use_inline = SLIME_META_INLINE_BYTES >= static_cast<int>(sizeof(meta_info_t));
+                r_ctx->meta_send_assign_.reset(OpCode::WRITE_WITH_IMM, 0, assign_batch, nullptr, use_inline);
                 meta_channel_->post_rc_oneside_batch(0, &(r_ctx->meta_send_assign_), meta_pool_);
 
                 r_ctx->state_  = RecvContextState::WAIT_GPU_BUF;
